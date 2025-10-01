@@ -1,0 +1,21 @@
+transaction_id,account_id,amount,merchant_name,location,transaction_type,timestamp
+1,ACC101,₹200,Cafe Coffee Day,Mumbai,POS,2025-09-30 10:00
+2,ACC102,₹50,BookMyShow,Delhi,Online,2025-09-30 10:05
+3,ACC103,₹5000,ATM Withdrawal,Mumbai,ATM,2025-09-30 10:07
+4,ACC101,₹220,Reliance Fresh,Mumbai,POS,2025-09-30 10:10
+5,ACC104,₹60,Zomato,Bangalore,Online,2025-09-30 10:12
+6,ACC102,₹55,Metro Card Reload,Delhi,POS,2025-09-30 10:15
+7,ACC105,₹300,Big Bazaar,Chennai,POS,2025-09-30 10:20
+8,ACC101,₹10000,Jewelry Store,Dubai,POS,2025-09-30 10:25
+9,ACC103,₹70,Paytm Recharge,Mumbai,Online,2025-09-30 10:30
+10,ACC104,₹65,Chai Point,Bangalore,POS,2025-09-30 10:35
+11,ACC106,₹25,ATM Withdrawal,Mumbai,ATM,2025-09-30 11:00
+12,ACC106,₹30,Gas Station,Mumbai,POS,2025-09-30 11:02
+13,ACC106,₹15,Medical Store,Mumbai,POS,2025-09-30 11:05
+14,ACC106,₹40,Grocery Store,Mumbai,POS,2025-09-30 11:08
+15,ACC107,₹50000,Luxury Car Dealer,Switzerland,POS,2025-09-30 11:15
+16,ACC108,₹100,McDonald's,London,POS,2025-09-30 11:20
+17,ACC108,₹150,Harrods,London,POS,2025-09-30 11:25
+18,ACC108,₹80000,Rolex Store,London,POS,2025-09-30 11:30
+19,ACC109,₹2000,Hospital Bill,Mumbai,Online,2025-09-30 12:00
+20,ACC110,₹35000,Cryptocurrency Exchange,Unknown,Online,2025-09-30 12:15

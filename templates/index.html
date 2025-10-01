@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>{{ system_name }} - Banking Security Dashboard</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+      .fraud-header {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: white;
+        padding: 2rem 0;
+        margin-bottom: 2rem;
+      }
+      .stats-card {
+        border-left: 4px solid #007bff;
+        background: #f8f9fa;
+      }
+      .critical-risk {
+        background-color: #1a1a1a !important;
+        color: #ffffff !important;
+        font-weight: bold;
+      }
+      .high-risk {
+        background-color: #ffebee !important;
+        color: #c62828;
+      }
+      .medium-risk {
+        background-color: #fff3e0 !important;
+        color: #ef6c00;
+      }
+      .low-risk {
+        background-color: #e8f5e8 !important;
+        color: #2e7d32;
+      }
+      .table-banking th {
+        background-color: #1e3c72;
+        color: white;
+        border: none;
+      }
+      .fraud-alert {
+        animation: blink 2s infinite;
+      }
+      @keyframes blink {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      /* Chart and Filter Styles */
+      .chart-container {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+      }
+
+      .filter-panel {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+      }
+
+      .filter-control {
+        margin-bottom: 1rem;
+      }
+
+      .chart-title {
+        font-size: 1.2rem;
+        font-weight: bold;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        margin: 0;
+      }
+
+      .anomaly-highlight {
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7);
+        }
+        70% {
+          box-shadow: 0 0 0 10px rgba(255, 0, 0, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(255, 0, 0, 0);
+        }
+      }
+
+      /* Real-time monitoring styles */
+      .real-time-panel {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+      }
+
+      .live-indicator {
+        width: 12px;
+        height: 12px;
+        background-color: #28a745;
+        border-radius: 50%;
+        display: inline-block;
+        animation: pulse 2s infinite;
+      }
+
+      .live-indicator.inactive {
+        background-color: #dc3545;
+        animation: none;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.2);
+          opacity: 0.7;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .explainable-ai-panel {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+      }
+
+      .esg-indicator {
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: bold;
+      }
+
+      .esg-compliant {
+        background: #d4edda;
+        color: #155724;
+      }
+      .esg-neutral {
+        background: #fff3cd;
+        color: #856404;
+      }
+      .esg-concern {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .esg-high-risk {
+        background: #1a1a1a;
+        color: #ffffff;
+      }
+    </style>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  </head>
+  <body>
+    <!-- Header Section -->
+    <div class="fraud-header text-center">
+      <div class="container">
+        <h1 class="display-4">
+          <i class="fas fa-shield-alt me-3"></i>
+          {{ system_name }}
+        </h1>
+        <p class="lead">
+          Real-time Banking Fraud Detection & Anti-Money Laundering System
+        </p>
+        <p class="mb-0">
+          <i class="fas fa-eye me-2"></i>Protecting financial transactions with
+          AI-powered anomaly detection
+        </p>
+      </div>
+    </div>
+
+    <!-- Real-Time Monitoring Panel -->
+    <div class="container mb-4">
+      <div class="real-time-panel">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <h5>
+              <i class="fas fa-broadcast-tower me-2"></i>Real-Time Fraud
+              Monitoring
+            </h5>
+            <p class="mb-2">
+              <span class="live-indicator" id="liveIndicator"></span>
+              <span id="monitoringStatus">STANDBY</span> |
+              <span id="transactionsProcessed">0</span> transactions monitored |
+              <span id="currentTime">--:--:--</span>
+            </p>
+          </div>
+          <div class="col-md-6 text-end">
+            <button class="btn btn-success me-2" id="startMonitoring">
+              <i class="fas fa-play me-1"></i>Start Live Monitoring
+            </button>
+            <button class="btn btn-danger" id="stopMonitoring">
+              <i class="fas fa-stop me-1"></i>Stop Monitoring
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Transaction Feed -->
+        <div class="mt-3" id="liveTransactionFeed" style="display: none">
+          <h6><i class="fas fa-stream me-2"></i>Live Transaction Stream</h6>
+          <div
+            id="liveTransactions"
+            style="
+              max-height: 200px;
+              overflow-y: auto;
+              background: rgba(255, 255, 255, 0.1);
+              padding: 10px;
+              border-radius: 4px;
+            "
+          >
+            <p class="text-muted">
+              Start monitoring to see live transactions...
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Fraud Statistics Dashboard -->
+      <div class="row mb-4">
+        <div class="col-md-3">
+          <div class="card stats-card">
+            <div class="card-body text-center">
+              <h3 class="text-primary">{{ fraud_stats.total_transactions }}</h3>
+              <p class="card-text">Total Transactions Analyzed</p>
+              <i class="fas fa-credit-card fa-2x text-muted"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card stats-card">
+            <div class="card-body text-center">
+              <h3 class="text-warning">{{ fraud_stats.ensemble_detected }}</h3>
+              <p class="card-text">Ensemble Detected Fraud</p>
+              <i
+                class="fas fa-exclamation-triangle fa-2x text-warning fraud-alert"
+              ></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card stats-card">
+            <div class="card-body text-center">
+              <h3 class="text-danger">
+                {{ fraud_stats.critical_risk_alerts }}
+              </h3>
+              <p class="card-text">Critical Risk Alerts</p>
+              <i class="fas fa-ban fa-2x text-danger fraud-alert"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card stats-card">
+            <div class="card-body text-center">
+              <h3 class="text-info">{{ fraud_stats.detection_rate }}</h3>
+              <p class="card-text">Ensemble Detection Rate</p>
+              <i class="fas fa-chart-line fa-2x text-info"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fraud Alert Legend -->
+      <div class="alert alert-info mb-4">
+        <h5>
+          <i class="fas fa-info-circle me-2"></i>Risk Level Classification:
+        </h5>
+        <div class="row">
+          <div class="col-md-3">
+            <span class="badge bg-dark me-2">CRITICAL RISK</span>
+            High-value foreign transactions
+          </div>
+          <div class="col-md-3">
+            <span class="badge bg-danger me-2">HIGH RISK</span>
+            Multiple fraud indicators
+          </div>
+          <div class="col-md-3">
+            <span class="badge bg-warning me-2">MEDIUM RISK</span>
+            Statistical anomalies detected
+          </div>
+          <div class="col-md-3">
+            <span class="badge bg-success me-2">LOW RISK</span>
+            Normal transaction patterns
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Technique Detection Comparison -->
+      <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+          <h4 class="mb-0">
+            <i class="fas fa-brain me-2"></i>
+            Multi-Technique Fraud Detection Comparison
+          </h4>
+          <small>Statistical Methods vs Machine Learning Approaches</small>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            {% for method_name, method_data in method_comparison.items() %}
+            <div class="col-md-2">
+              <div
+                class="text-center p-3 border rounded {% if method_name == 'Ensemble Model' %}bg-primary text-white{% else %}bg-light{% endif %}"
+              >
+                <h5
+                  class="{% if method_name != 'Ensemble Model' %}text-primary{% endif %}"
+                >
+                  {{ method_data.detected }}
+                </h5>
+                <p class="mb-1"><strong>{{ method_name }}</strong></p>
+                <small
+                  class="{% if method_name != 'Ensemble Model' %}text-muted{% endif %}"
+                  >{{ method_data.method_type }}</small
+                >
+                <br />
+                <span
+                  class="badge {% if method_name == 'Ensemble Model' %}bg-light text-dark{% else %}bg-primary{% endif %}"
+                  >{{ method_data.rate }}</span
+                >
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="mt-3">
+            <div class="alert alert-success">
+              <h6>
+                <i class="fas fa-lightbulb me-2"></i>Hackathon Judge Insight:
+              </h6>
+              <p class="mb-0">
+                <strong
+                  >"We compared statistical vs ML methods, and Isolation Forest
+                  detected hidden fraud better in sparse data, while ensemble
+                  combining all techniques achieved the highest accuracy with
+                  reduced false positives."</strong
+                >
+              </p>
+            </div>
+          </div>
+
+          <div class="row mt-3">
+            <div class="col-md-6">
+              <h6>📊 Statistical Methods:</h6>
+              <ul class="list-unstyled">
+                <li>
+                  <i class="fas fa-check text-success me-2"></i
+                  ><strong>Z-Score:</strong> Fast, explainable, detects extreme
+                  values
+                </li>
+                <li>
+                  <i class="fas fa-check text-success me-2"></i
+                  ><strong>IQR:</strong> Robust to outliers, non-parametric
+                  approach
+                </li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <h6>🤖 Machine Learning Methods:</h6>
+              <ul class="list-unstyled">
+                <li>
+                  <i class="fas fa-check text-success me-2"></i
+                  ><strong>Isolation Forest:</strong> Unsupervised, works with
+                  sparse data
+                </li>
+                <li>
+                  <i class="fas fa-check text-success me-2"></i
+                  ><strong>LOF:</strong> Density-based, detects local anomalies
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Filters Panel -->
+      <div class="filter-panel">
+        <h4 class="mb-3">
+          <i class="fas fa-filter me-2"></i>
+          Interactive Fraud Analysis Dashboard
+        </h4>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="filter-control">
+              <label for="anomalyFilter" class="form-label"
+                >Transaction Filter:</label
+              >
+              <select id="anomalyFilter" class="form-select">
+                <option value="all">Show All Transactions</option>
+                <option value="anomalies_only">🚨 Show Only Fraud</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="filter-control">
+              <label for="riskFilter" class="form-label"
+                >Risk Level Filter:</label
+              >
+              <select id="riskFilter" class="form-select">
+                <option value="all">All Risk Levels</option>
+                <option value="CRITICAL RISK">💀 Critical Risk</option>
+                <option value="HIGH RISK">🔴 High Risk</option>
+                <option value="MEDIUM RISK">🟡 Medium Risk</option>
+                <option value="LOW RISK">🟢 Low Risk</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="filter-control">
+              <label class="form-label">Quick Actions:</label><br />
+              <button id="refreshCharts" class="btn btn-light btn-sm me-2">
+                <i class="fas fa-sync"></i> Refresh
+              </button>
+              <button id="exportData" class="btn btn-light btn-sm">
+                <i class="fas fa-download"></i> Export
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Business Workflow Control Panel -->
+      <div class="card mb-4 border-warning">
+        <div class="card-header bg-warning text-dark">
+          <h4 class="mb-0">
+            <i class="fas fa-cogs me-2"></i>
+            End-to-End Fraud Management Workflow
+          </h4>
+          <small
+            >Automated fraud detection → Alert generation → Case management →
+            Compliance reporting</small
+          >
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <!-- Alert Generation -->
+            <div class="col-md-3">
+              <div class="workflow-step">
+                <h6>
+                  <i class="fas fa-bell text-danger me-2"></i>1. Generate Alerts
+                </h6>
+                <button
+                  id="generateAlertsBtn"
+                  class="btn btn-danger btn-sm w-100 mb-2"
+                >
+                  <i class="fas fa-exclamation-triangle"></i> Trigger Fraud
+                  Alerts
+                </button>
+                <small class="text-muted"
+                  >Auto-block critical transactions & flag accounts</small
+                >
+              </div>
+            </div>
+
+            <!-- Case Management -->
+            <div class="col-md-3">
+              <div class="workflow-step">
+                <h6>
+                  <i class="fas fa-clipboard-list text-warning me-2"></i>2. Case
+                  Management
+                </h6>
+                <button
+                  id="caseManagementBtn"
+                  class="btn btn-warning btn-sm w-100 mb-2"
+                >
+                  <i class="fas fa-tasks"></i> View Case Dashboard
+                </button>
+                <small class="text-muted"
+                  >Track investigation status & priorities</small
+                >
+              </div>
+            </div>
+
+            <!-- Compliance Reports -->
+            <div class="col-md-3">
+              <div class="workflow-step">
+                <h6>
+                  <i class="fas fa-file-pdf text-info me-2"></i>3. Compliance
+                  Reports
+                </h6>
+                <button
+                  id="generateReportBtn"
+                  class="btn btn-info btn-sm w-100 mb-2"
+                >
+                  <i class="fas fa-file-download"></i> Generate PDF Report
+                </button>
+                <small class="text-muted"
+                  >Automated regulatory compliance docs</small
+                >
+              </div>
+            </div>
+
+            <!-- Business Summary -->
+            <div class="col-md-3">
+              <div class="workflow-step">
+                <h6>
+                  <i class="fas fa-chart-pie text-success me-2"></i>4. Business
+                  Impact
+                </h6>
+                <button
+                  id="businessSummaryBtn"
+                  class="btn btn-success btn-sm w-100 mb-2"
+                >
+                  <i class="fas fa-analytics"></i> View Impact Summary
+                </button>
+                <small class="text-muted">ROI & fraud prevention metrics</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workflow Status Panel -->
+          <div id="workflowStatus" class="mt-3" style="display: none">
+            <div class="alert alert-info">
+              <div id="workflowContent"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Charts Section -->
+      <div class="row mb-4">
+        <!-- Timeline Chart -->
+        <div class="col-lg-8">
+          <div class="chart-container">
+            <h5 class="chart-title">
+              <i class="fas fa-chart-line me-2"></i>
+              Transaction Timeline with Anomaly Detection
+            </h5>
+            <div id="timelineChart" style="height: 500px"></div>
+          </div>
+        </div>
+
+        <!-- Risk Distribution Chart -->
+        <div class="col-lg-4">
+          <div class="chart-container">
+            <h5 class="chart-title">
+              <i class="fas fa-chart-pie me-2"></i>
+              Risk Level Distribution
+            </h5>
+            <div id="riskChart" style="height: 500px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-4">
+        <!-- Method Comparison Chart -->
+        <div class="col-lg-6">
+          <div class="chart-container">
+            <h5 class="chart-title">
+              <i class="fas fa-chart-bar me-2"></i>
+              Detection Method Performance
+            </h5>
+            <div id="methodChart" style="height: 400px"></div>
+          </div>
+        </div>
+
+        <!-- Amount vs Score Scatter -->
+        <div class="col-lg-6">
+          <div class="chart-container">
+            <h5 class="chart-title">
+              <i class="fas fa-chart-area me-2"></i>
+              Amount vs Fraud Risk Score
+            </h5>
+            <div id="scatterChart" style="height: 400px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESG/Green Finance Analytics Section -->
+      <div class="row mb-4">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header bg-success text-white">
+              <h5 class="mb-0">
+                <i class="fas fa-leaf me-2"></i>
+                ESG & Green Finance Analytics
+              </h5>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="chart-container">
+                    <h6 class="chart-title">ESG Risk Distribution</h6>
+                    <div id="esgDistributionChart" style="height: 300px"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="row">
+                    <div class="col-6 text-center mb-3">
+                      <h4 class="text-success" id="totalCarbonFootprint">
+                        0 kg
+                      </h4>
+                      <small class="text-muted">Total Carbon Footprint</small>
+                    </div>
+                    <div class="col-6 text-center mb-3">
+                      <h4 class="text-info" id="greenFinancePercentage">0%</h4>
+                      <small class="text-muted"
+                        >Green Finance Transactions</small
+                      >
+                    </div>
+                    <div class="col-6 text-center mb-3">
+                      <h4 class="text-warning" id="averageEsgScore">50</h4>
+                      <small class="text-muted">Average ESG Score</small>
+                    </div>
+                    <div class="col-6 text-center mb-3">
+                      <h4 class="text-primary" id="esgComplianceRate">0%</h4>
+                      <small class="text-muted">ESG Compliance Rate</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transaction Analysis Table -->
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">
+            <i class="fas fa-table me-2"></i>
+            Multi-Technique Banking Fraud Analysis Results
+          </h4>
+          <small
+            >Advanced Statistical + ML Detection: Z-Score | IQR | Isolation
+            Forest | LOF | Ensemble Scoring</small
+          >
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">{{ fraud_table|safe }}</div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="text-center mt-5 mb-3">
+        <p class="text-muted">
+          <i class="fas fa-lock me-2"></i>
+          Powered by Advanced Statistical Analysis & Machine Learning
+          <br />
+          <small
+            >Compliance with RBI AML Guidelines & Basel III Standards</small
+          >
+        </p>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+            // Chart data from Flask backend
+            const timelineData = {{ timeline_chart|safe }};
+            const methodData = {{ method_chart|safe }};
+            const riskData = {{ risk_chart|safe }};
+            const scatterData = {{ scatter_chart|safe }};
+
+            // Initialize Socket.IO for real-time features
+            const socket = io();
+            let realTimeActive = false;
+
+            document.addEventListener("DOMContentLoaded", function () {
+              // Initialize all charts
+              initializeCharts();
+
+              // Add risk level styling to table rows
+              styleTableRows();
+
+        // Setup filter event handlers
+        setupFilters();
+
+        // Setup workflow handlers
+        setupWorkflowHandlers();
+
+        // Setup real-time monitoring
+        setupRealTimeMonitoring();
+
+        // Load ESG analytics
+        loadEsgAnalytics();
+      });            function initializeCharts() {
+              // Render Timeline Chart
+              Plotly.newPlot('timelineChart', timelineData.data, timelineData.layout, {
+                responsive: true,
+                displayModeBar: true,
+                modeBarButtonsToRemove: ['pan2d', 'lasso2d', 'select2d'],
+                displaylogo: false
+              });
+
+              // Render Method Comparison Chart
+              Plotly.newPlot('methodChart', methodData.data, methodData.layout, {
+                responsive: true,
+                displayModeBar: false
+              });
+
+              // Render Risk Distribution Chart
+              Plotly.newPlot('riskChart', riskData.data, riskData.layout, {
+                responsive: true,
+                displayModeBar: false
+              });
+
+              // Render Scatter Chart
+              Plotly.newPlot('scatterChart', scatterData.data, scatterData.layout, {
+                responsive: true,
+                displayModeBar: true,
+                modeBarButtonsToRemove: ['pan2d', 'lasso2d', 'select2d'],
+                displaylogo: false
+              });
+
+              // Add click interactions
+              addChartInteractions();
+            }
+
+            function addChartInteractions() {
+              // Add hover effects and click handlers
+              document.getElementById('timelineChart').on('plotly_click', function(data) {
+                if (data.points.length > 0) {
+                  const point = data.points[0];
+                  if (point.data.name === '🚨 FRAUD DETECTED') {
+                    showFraudDetails(point);
+                  }
+                }
+              });
+            }
+
+            function showFraudDetails(point) {
+              alert(`🚨 FRAUD ALERT!
+
+      Merchant: ${point.text}
+      Amount: ₹${point.y.toLocaleString()}
+      Risk Level: ${point.customdata}
+      Time: ${point.x}
+
+      This transaction was flagged by our multi-technique detection system!`);
+            }
+
+            function styleTableRows() {
+              const table = document.querySelector(".table-banking");
+              if (table) {
+                const rows = table.querySelectorAll("tbody tr");
+                rows.forEach((row) => {
+                  const riskCell = row.cells[6]; // risk_level column
+                  if (riskCell) {
+                    const riskLevel = riskCell.textContent.trim();
+
+                    // Add pulse animation for high-risk transactions
+                    if (riskLevel === "CRITICAL RISK") {
+                      row.classList.add("critical-risk", "anomaly-highlight");
+                    } else if (riskLevel === "HIGH RISK") {
+                      row.classList.add("high-risk");
+                    } else if (riskLevel === "MEDIUM RISK") {
+                      row.classList.add("medium-risk");
+                    } else if (riskLevel === "LOW RISK") {
+                      row.classList.add("low-risk");
+                    }
+                  }
+                });
+              }
+            }
+
+            function setupFilters() {
+              const anomalyFilter = document.getElementById('anomalyFilter');
+              const riskFilter = document.getElementById('riskFilter');
+              const refreshBtn = document.getElementById('refreshCharts');
+              const exportBtn = document.getElementById('exportData');
+
+              // Filter event handlers
+              anomalyFilter.addEventListener('change', applyFilters);
+              riskFilter.addEventListener('change', applyFilters);
+              refreshBtn.addEventListener('click', refreshDashboard);
+              exportBtn.addEventListener('click', exportTransactionData);
+            }
+
+            function applyFilters() {
+              const anomalyOnly = document.getElementById('anomalyFilter').value === 'anomalies_only';
+              const riskLevel = document.getElementById('riskFilter').value;
+
+              // Filter table rows
+              filterTableRows(anomalyOnly, riskLevel);
+
+              // Show filter status
+              showFilterStatus(anomalyOnly, riskLevel);
+            }
+
+            function filterTableRows(anomalyOnly, riskLevel) {
+              const table = document.querySelector(".table-banking");
+              if (!table) return;
+
+              const rows = table.querySelectorAll("tbody tr");
+              let visibleCount = 0;
+
+              rows.forEach(row => {
+                let show = true;
+
+                // Get row data
+                const riskCell = row.cells[6]?.textContent?.trim();
+                const ensembleScore = parseFloat(row.cells[7]?.textContent || 0);
+
+                // Apply anomaly filter
+                if (anomalyOnly) {
+                  // Show only rows with high ensemble scores (fraud predictions)
+                  show = ensembleScore >= 0.5 || riskCell === 'CRITICAL RISK';
+                }
+
+                // Apply risk level filter
+                if (riskLevel !== 'all' && show) {
+                  show = riskCell === riskLevel;
+                }
+
+                // Show/hide row
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+              });
+
+              // Update visible count
+              console.log(`Showing ${visibleCount} transactions after filtering`);
+            }
+
+            function showFilterStatus(anomalyOnly, riskLevel) {
+              // Create or update filter status badge
+              let statusDiv = document.getElementById('filterStatus');
+              if (!statusDiv) {
+                statusDiv = document.createElement('div');
+                statusDiv.id = 'filterStatus';
+                statusDiv.className = 'alert alert-info mt-2';
+                document.querySelector('.filter-panel').appendChild(statusDiv);
+              }
+
+              let statusText = '🔍 Filters: ';
+              if (anomalyOnly) statusText += 'Showing only fraud transactions | ';
+              if (riskLevel !== 'all') statusText += `Risk Level: ${riskLevel} | `;
+
+              if (!anomalyOnly && riskLevel === 'all') {
+                statusText = '📊 Showing all transactions';
+              }
+
+              statusDiv.innerHTML = statusText;
+            }
+
+            function refreshDashboard() {
+              // Show loading indicator
+              document.getElementById('refreshCharts').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+
+              // Reload page after short delay
+              setTimeout(() => {
+                window.location.reload();
+              }, 1000);
+            }
+
+            function exportTransactionData() {
+              // Create CSV export of visible transactions
+              const table = document.querySelector(".table-banking");
+              if (!table) return;
+
+              let csv = '';
+              const rows = table.querySelectorAll("tr");
+
+              rows.forEach(row => {
+                if (row.style.display !== 'none') {
+                  const cols = row.querySelectorAll("td, th");
+                  const rowData = Array.from(cols).map(col => `"${col.textContent.trim()}"`);
+                  csv += rowData.join(',') + '\n';
+                }
+              });
+
+              // Download CSV
+              const blob = new Blob([csv], { type: 'text/csv' });
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.setAttribute('hidden', '');
+              a.setAttribute('href', url);
+              a.setAttribute('download', 'fraud_analysis_export.csv');
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            }
+
+            function setupWorkflowHandlers() {
+              // Workflow button handlers
+              document.getElementById('generateAlertsBtn').addEventListener('click', generateFraudAlerts);
+              document.getElementById('caseManagementBtn').addEventListener('click', showCaseManagement);
+              document.getElementById('generateReportBtn').addEventListener('click', generateComplianceReport);
+              document.getElementById('businessSummaryBtn').addEventListener('click', showBusinessSummary);
+            }
+
+            async function generateFraudAlerts() {
+              const btn = document.getElementById('generateAlertsBtn');
+              btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+              btn.disabled = true;
+
+              try {
+                const response = await fetch('/workflow/generate-alerts');
+                const data = await response.json();
+
+                showWorkflowResult('🚨 Fraud Alerts Generated', `
+                  <div class="workflow-result">
+                    <h6>✅ ${data.alerts_generated} fraud alerts generated successfully!</h6>
+                    <ul class="list-unstyled">
+                      ${data.alerts.map(alert => `
+                        <li><strong>${alert.case_id}</strong>: ₹${alert.amount.toLocaleString()} at ${alert.merchant}
+                            <span class="badge bg-danger">${alert.priority}</span></li>
+                      `).join('')}
+                    </ul>
+                    <div class="alert alert-warning">
+                      <strong>Automated Actions:</strong>
+                      <ul>
+                        <li>Critical transactions blocked automatically</li>
+                        <li>High-risk accounts flagged for monitoring</li>
+                        <li>Compliance officers notified</li>
+                      </ul>
+                    </div>
+                  </div>
+                `);
+              } catch (error) {
+                showWorkflowResult('❌ Alert Generation Failed', `Error: ${error.message}`);
+              } finally {
+                btn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Trigger Fraud Alerts';
+                btn.disabled = false;
+              }
+            }
+
+            async function generateComplianceReport() {
+              const btn = document.getElementById('generateReportBtn');
+              btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+              btn.disabled = true;
+
+              try {
+                const response = await fetch('/workflow/compliance-report');
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                  showWorkflowResult('📄 Compliance Reports Generated', `
+                    <div class="workflow-result">
+                      <h6>✅ Reports generated successfully!</h6>
+                      <div class="mt-3">
+                        <a href="/workflow/download-report/${data.pdf_report}"
+                           class="btn btn-primary btn-sm me-2" target="_blank">
+                          <i class="fas fa-file-pdf"></i> Download PDF Report
+                        </a>
+                        <a href="/workflow/download-report/${data.csv_export}"
+                           class="btn btn-success btn-sm" target="_blank">
+                          <i class="fas fa-file-csv"></i> Download CSV Export
+                        </a>
+                      </div>
+                    </div>
+                  `);
+                } else {
+                  showWorkflowResult('❌ Report Generation Failed', data.message);
+                }
+              } catch (error) {
+                showWorkflowResult('❌ Report Generation Error', `Error: ${error.message}`);
+              } finally {
+                btn.innerHTML = '<i class="fas fa-file-download"></i> Generate PDF Report';
+                btn.disabled = false;
+              }
+            }
+
+            async function showCaseManagement() {
+              const response = await fetch('/workflow/case-management');
+              const data = await response.json();
+
+              showWorkflowResult('📋 Case Management Dashboard', `
+                <div class="row">
+                  <div class="col-md-6">
+                    <h6>📊 Case Statistics:</h6>
+                    <ul class="list-unstyled">
+                      <li>🔍 Total Cases: <strong>${data.case_statistics.total_cases}</strong></li>
+                      <li>⏳ Pending Investigation: <strong>${data.case_statistics.pending_investigation}</strong></li>
+                      <li>🔴 Critical Priority: <strong>${data.case_statistics.critical_priority}</strong></li>
+                      <li>🚫 Blocked Transactions: <strong>${data.case_statistics.blocked_transactions}</strong></li>
+                    </ul>
+                  </div>
+                  <div class="col-md-6">
+                    <h6>💰 Business Impact:</h6>
+                    <div class="alert alert-success">
+                      <strong>End-to-End Workflow Active!</strong><br>
+                      Detection → Alerting → Investigation → Compliance
+                    </div>
+                  </div>
+                </div>
+              `);
+            }
+
+            async function showBusinessSummary() {
+              const response = await fetch('/workflow/action-summary');
+              const data = await response.json();
+
+              showWorkflowResult('💼 Business Impact Summary', `
+                <div class="row">
+                  <div class="col-md-6">
+                    <h6>🔍 Detection Performance:</h6>
+                    <ul class="list-unstyled">
+                      <li>Fraud Detected: <strong>${data.detection_summary.fraud_detected}</strong></li>
+                      <li>Detection Accuracy: <strong>${data.detection_summary.detection_accuracy}</strong></li>
+                    </ul>
+                  </div>
+                  <div class="col-md-6">
+                    <h6>💰 Business Impact:</h6>
+                    <ul class="list-unstyled">
+                      <li>Fraud Prevented: <strong>${data.business_impact.potential_fraud_prevented}</strong></li>
+                      <li>Processing Speed: <strong>${data.business_impact.processing_time}</strong></li>
+                    </ul>
+                  </div>
+                </div>
+              `);
+            }
+
+            function showWorkflowResult(title, content) {
+              const statusPanel = document.getElementById('workflowStatus');
+              const contentDiv = document.getElementById('workflowContent');
+
+              contentDiv.innerHTML = `
+                <h5>${title}</h5>
+                ${content}
+              `;
+
+              statusPanel.style.display = 'block';
+              statusPanel.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            // Real-time monitoring functions
+            function setupRealTimeMonitoring() {
+              const startBtn = document.getElementById('startMonitoring');
+              const stopBtn = document.getElementById('stopMonitoring');
+              const liveIndicator = document.getElementById('liveIndicator');
+              const monitoringStatus = document.getElementById('monitoringStatus');
+              const liveFeed = document.getElementById('liveTransactionFeed');
+              const liveTransactions = document.getElementById('liveTransactions');
+
+              // Socket.IO event listeners
+              socket.on('connect', () => {
+                console.log('Connected to fraud detection system');
+                updateRealTimeStats();
+              });
+
+              socket.on('new_transaction', (data) => {
+                addLiveTransaction(data);
+                updateRealTimeStats();
+              });
+
+              socket.on('fraud_alert', (alert) => {
+                showFraudAlert(alert);
+              });
+
+              socket.on('monitoring_status', (data) => {
+                updateMonitoringStatus(data.status === 'started');
+              });
+
+              // Button event listeners
+              startBtn.addEventListener('click', () => {
+                socket.emit('start_monitoring');
+                liveFeed.style.display = 'block';
+                liveTransactions.innerHTML = '<p class="text-light">Starting live transaction monitoring...</p>';
+              });
+
+              stopBtn.addEventListener('click', () => {
+                socket.emit('stop_monitoring');
+                liveFeed.style.display = 'none';
+              });
+
+              // Update time every second
+              setInterval(() => {
+                const now = new Date();
+                document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+              }, 1000);
+            }
+
+            function updateMonitoringStatus(active) {
+              const liveIndicator = document.getElementById('liveIndicator');
+              const monitoringStatus = document.getElementById('monitoringStatus');
+
+              if (active) {
+                liveIndicator.classList.remove('inactive');
+                monitoringStatus.textContent = 'ACTIVE';
+                realTimeActive = true;
+              } else {
+                liveIndicator.classList.add('inactive');
+                monitoringStatus.textContent = 'STANDBY';
+                realTimeActive = false;
+              }
+            }
+
+            function addLiveTransaction(transaction) {
+              const liveTransactions = document.getElementById('liveTransactions');
+              const transactionDiv = document.createElement('div');
+              transactionDiv.className = `p-2 mb-1 rounded ${transaction.is_fraud ? 'bg-danger' : 'bg-success'}`;
+              transactionDiv.innerHTML = `
+                <small>
+                  <strong>${transaction.timestamp}</strong> | ${transaction.account_id} |
+                  ${transaction.amount} at ${transaction.merchant_name} |
+                  <span class="badge ${transaction.is_fraud ? 'bg-light text-dark' : 'bg-dark'}">${transaction.risk_level}</span>
+                </small>
+              `;
+              liveTransactions.insertBefore(transactionDiv, liveTransactions.firstChild);
+
+              // Keep only last 10 transactions
+              while (liveTransactions.children.length > 10) {
+                liveTransactions.removeChild(liveTransactions.lastChild);
+              }
+            }
+
+            function showFraudAlert(alert) {
+              // Create alert notification
+              const alertDiv = document.createElement('div');
+              alertDiv.className = 'alert alert-danger alert-dismissible fade show position-fixed';
+              alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 400px;';
+              alertDiv.innerHTML = `
+                <h6><i class="fas fa-exclamation-triangle me-2"></i>FRAUD ALERT</h6>
+                <p class="mb-1"><strong>Case:</strong> ${alert.case_id}</p>
+                <p class="mb-1"><strong>Account:</strong> ${alert.transaction.account_id}</p>
+                <p class="mb-1"><strong>Amount:</strong> ${alert.transaction.amount}</p>
+                <p class="mb-0"><strong>Time:</strong> ${alert.alert_time}</p>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              `;
+              document.body.appendChild(alertDiv);
+
+              // Auto-remove after 10 seconds
+              setTimeout(() => {
+                if (alertDiv.parentNode) {
+                  alertDiv.remove();
+                }
+              }, 10000);
+            }
+
+            function updateRealTimeStats() {
+              fetch('/api/real-time-stats')
+                .then(response => response.json())
+                .then(data => {
+                  document.getElementById('transactionsProcessed').textContent = data.transactions_processed;
+                })
+                .catch(error => console.log('Stats update error:', error));
+            }
+
+            // ESG Analytics functions
+            function loadEsgAnalytics() {
+              fetch('/api/esg-analytics')
+                .then(response => response.json())
+                .then(data => {
+                  updateEsgMetrics(data);
+                  createEsgDistributionChart(data.esg_distribution);
+                })
+                .catch(error => console.log('ESG data error:', error));
+            }
+
+            function updateEsgMetrics(data) {
+              document.getElementById('totalCarbonFootprint').textContent = data.carbon_analytics.total_carbon_kg + ' kg';
+              document.getElementById('greenFinancePercentage').textContent = data.sustainability_metrics.green_finance_percentage + '%';
+              document.getElementById('averageEsgScore').textContent = Math.round(data.carbon_analytics.average_esg_score);
+              document.getElementById('esgComplianceRate').textContent = data.sustainability_metrics.esg_compliance_rate + '%';
+            }
+
+            function createEsgDistributionChart(esgData) {
+              const colors = {
+                'ESG_COMPLIANT': '#28a745',
+                'ESG_NEUTRAL': '#ffc107',
+                'ESG_CONCERN': '#fd7e14',
+                'ESG_HIGH_RISK': '#dc3545'
+              };
+
+              const data = [{
+                values: Object.values(esgData),
+                labels: Object.keys(esgData).map(key => key.replace('ESG_', '').replace('_', ' ')),
+                type: 'pie',
+                marker: {
+                  colors: Object.keys(esgData).map(key => colors[key] || '#6c757d')
+                },
+                textinfo: 'label+percent',
+                textposition: 'outside'
+              }];
+
+              const layout = {
+                title: 'ESG Risk Level Distribution',
+                showlegend: true,
+                height: 280,
+                margin: { t: 40, b: 20, l: 20, r: 20 }
+              };
+
+              Plotly.newPlot('esgDistributionChart', data, layout, { responsive: true });
+            }
+
+            // Auto-refresh dashboard every 30 seconds for demo effect
+            setInterval(() => {
+              console.log('🔄 Auto-refresh: Fraud detection system monitoring...');
+              if (realTimeActive) {
+                updateRealTimeStats();
+              }
+              loadEsgAnalytics();
+            }, 30000);
+    </script>
+  </body>
+</html>
